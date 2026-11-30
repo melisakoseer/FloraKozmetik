@@ -21,7 +21,8 @@ This is my capstone project for the C# programme at Infotech Academy (2026). It 
 | Backend | C#, ASP.NET Core MVC (.NET 8) |
 | Data access | Entity Framework Core 8 (code-first migrations) |
 | Database | Microsoft SQL Server |
-| Authentication | ASP.NET Core Identity (roles, cookie authentication) |
+| Authentication | ASP.NET Core Identity (roles), cookies for the site, JWT for the API |
+| API docs | Swagger (Swashbuckle) |
 | Frontend | Razor views, HTML, CSS, JavaScript |
 
 ## Getting started
@@ -46,13 +47,33 @@ This is my capstone project for the C# programme at Infotech Academy (2026). It 
    dotnet run
    ```
 
+## REST API
+
+The project also exposes a REST API under `/api`, documented with Swagger at `/swagger` (Development only).
+The website keeps using cookie authentication; the API uses **JWT bearer tokens**.
+
+| Method | Endpoint | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/api/products` | – | Product list with category, price range, sorting and paging |
+| GET | `/api/products/{id}` | – | Product detail with related products |
+| GET | `/api/products/deals` | – | Discounted products, highest discount first |
+| POST | `/api/auth/register` | – | Create an account and receive a JWT |
+| POST | `/api/auth/login` | – | Log in and receive a JWT (lockout after repeated failures) |
+| GET | `/api/auth/me` | JWT | Current user's profile and roles |
+
+To try protected endpoints in Swagger: call `login`, copy the `token`, click **Authorize** and paste it.
+
+> The JWT signing key in `appsettings.Development.json` is for local development only. In production it should come from a secret store or environment variable.
+
 ## Screenshots
 
 <!-- Add 2–3 screenshots here: home page, product page, admin panel -->
 
 ## Roadmap
 
-- [ ] REST API layer (ASP.NET Core Web API) for products, cart and orders
+- [x] REST API: products and JWT authentication
+- [ ] REST API: cart, favourites and orders
+- [ ] REST API: admin product management
 - [ ] Unit tests
 - [ ] Payment integration (test mode)
 
