@@ -62,8 +62,8 @@ The website keeps using cookie authentication; the API uses **JWT bearer tokens*
 | GET | `/api/auth/me` | JWT | Current user's profile and roles |
 | GET | `/api/cart` | JWT | Current cart with totals |
 | POST | `/api/cart/items` | JWT | Add a product (stock-checked) |
-| PUT | `/api/cart/items/{id}` | JWT | Change quantity (0 removes the item) |
-| DELETE | `/api/cart/items/{id}` | JWT | Remove an item |
+| PUT | `/api/cart/items/{productId}` | JWT | Change quantity (0 removes the item) |
+| DELETE | `/api/cart/items/{productId}` | JWT | Remove a product from the cart |
 | DELETE | `/api/cart` | JWT | Empty the cart |
 | GET | `/api/favorites` | JWT | Favourite products |
 | PUT | `/api/favorites/{productId}` | JWT | Add to favourites (idempotent) |
@@ -72,6 +72,13 @@ The website keeps using cookie authentication; the API uses **JWT bearer tokens*
 | GET | `/api/orders/{id}` | JWT | Order detail |
 | POST | `/api/orders` | JWT | Place an order from the cart (stock, address ownership and coupon checks, single transaction) |
 | POST | `/api/orders/{id}/cancel` | JWT | Cancel a pending order and restore stock |
+| GET | `/api/admin/products` | Admin | All products incl. inactive, with search and category filter |
+| GET | `/api/admin/products/{id}` | Admin | Product with stock and status |
+| POST | `/api/admin/products` | Admin | Create a product (validated category and discount price) |
+| PUT | `/api/admin/products/{id}` | Admin | Update a product |
+| PATCH | `/api/admin/products/{id}/stock` | Admin | Update stock only |
+| POST | `/api/admin/products/{id}/image` | Admin | Upload an image (jpg/png/webp, max 2 MB) |
+| DELETE | `/api/admin/products/{id}` | Admin | Deactivate; `?permanent=true` deletes only if the product has no orders |
 
 To try protected endpoints in Swagger: call `login`, copy the `token`, click **Authorize** and paste it.
 
@@ -85,7 +92,7 @@ To try protected endpoints in Swagger: call `login`, copy the `token`, click **A
 
 - [x] REST API: products and JWT authentication
 - [x] REST API: cart, favourites and orders
-- [ ] REST API: admin product management
+- [x] REST API: admin product management
 - [ ] Unit tests
 - [ ] Payment integration (test mode)
 

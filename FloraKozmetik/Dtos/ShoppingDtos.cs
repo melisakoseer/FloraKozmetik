@@ -6,8 +6,7 @@ namespace FloraKozmetik.Dtos
 
     public class CartItemDto
     {
-        public int Id { get; set; }               // sepet satırının id'si (güncelleme/silme için)
-        public int ProductId { get; set; }
+        public int ProductId { get; set; }        // güncelleme/silme bu id ile yapılır
         public string Name { get; set; } = string.Empty;
         public string ImageUrl { get; set; } = string.Empty;
         public decimal UnitPrice { get; set; }

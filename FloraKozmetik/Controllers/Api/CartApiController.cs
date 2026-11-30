@@ -9,10 +9,12 @@ namespace FloraKozmetik.Controllers.Api
     // REST tasarımı: sepet bir "kaynak" (resource), satırları da alt kaynak.
     //   GET    api/cart               -> sepeti getir
     //   POST   api/cart/items         -> ürün ekle
-    //   PUT    api/cart/items/{id}    -> adedi güncelle
-    //   DELETE api/cart/items/{id}    -> satırı sil
+    //   PUT    api/cart/items/{productId}  -> adedi güncelle
+    //   DELETE api/cart/items/{productId}  -> ürünü sepetten çıkar
     //   DELETE api/cart               -> sepeti boşalt
     // Sitede hepsi POST'tu (Add, Remove, Clear...). API'de işlemi URL'deki fiil değil, HTTP metodu anlatır.
+    // Satırlar ürün id'siyle bulunur: bir kullanıcının sepetinde her ürün tek satırdır
+    // (CartItem'da UserId + ProductId unique index), istemcinin ayrıca satır id'si bilmesine gerek yok.
     [Route("api/cart")]
     public class CartApiController : AuthorizedApiController
     {
@@ -62,19 +64,19 @@ namespace FloraKozmetik.Controllers.Api
             return Ok(await BuildCart());
         }
 
-        [HttpPut("items/{id:int}")]
+        [HttpPut("items/{productId:int}")]
         [ProducesResponseType(typeof(CartDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public async Task<ActionResult<CartDto>> UpdateItem(int id, UpdateCartItemRequest request)
+        public async Task<ActionResult<CartDto>> UpdateItem(int productId, UpdateCartItemRequest request)
         {
-            // "c.UserId == CurrentUserId" şartı kritik: başkasının sepet satırını id ile değiştiremezsin.
+            // "c.UserId == CurrentUserId" şartı kritik: sadece kendi sepetini değiştirebilirsin.
             var item = await _context.CartItems
                 .Include(c => c.Product)
-                .FirstOrDefaultAsync(c => c.Id == id && c.UserId == CurrentUserId);
+                .FirstOrDefaultAsync(c => c.ProductId == productId && c.UserId == CurrentUserId);
 
             if (item == null)
-                return NotFound(new { message = "Sepet satırı bulunamadı." });
+                return NotFound(new { message = "Bu ürün sepetinde yok." });
 
             if (request.Quantity == 0)
             {
@@ -92,16 +94,16 @@ namespace FloraKozmetik.Controllers.Api
             return Ok(await BuildCart());
         }
 
-        [HttpDelete("items/{id:int}")]
+        [HttpDelete("items/{productId:int}")]
         [ProducesResponseType(typeof(CartDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public async Task<ActionResult<CartDto>> RemoveItem(int id)
+        public async Task<ActionResult<CartDto>> RemoveItem(int productId)
         {
             var item = await _context.CartItems
-                .FirstOrDefaultAsync(c => c.Id == id && c.UserId == CurrentUserId);
+                .FirstOrDefaultAsync(c => c.ProductId == productId && c.UserId == CurrentUserId);
 
             if (item == null)
-                return NotFound(new { message = "Sepet satırı bulunamadı." });
+                return NotFound(new { message = "Bu ürün sepetinde yok." });
 
             _context.CartItems.Remove(item);
             await _context.SaveChangesAsync();
@@ -131,7 +133,6 @@ namespace FloraKozmetik.Controllers.Api
                 .OrderBy(c => c.CreatedAt)
                 .Select(c => new CartItemDto
                 {
-                    Id = c.Id,
                     ProductId = c.ProductId,
                     Name = c.Product!.Name,
                     ImageUrl = c.Product.ImageUrl,
