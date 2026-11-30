@@ -40,6 +40,18 @@ namespace FloraKozmetik
 
             builder.Services.AddControllersWithViews();
 
+            // API dokümantasyonu: Swagger, API endpoint'lerini tarayıp /swagger adresinde
+            // test edilebilir bir arayüz oluşturur.
+            builder.Services.AddEndpointsApiExplorer();
+            builder.Services.AddSwaggerGen(options =>
+            {
+                options.SwaggerDoc("v1", new() { Title = "Flora Kozmetik API", Version = "v1" });
+
+                // Swagger'da sadece /api ile başlayan endpoint'ler görünsün (MVC sayfaları değil)
+                options.DocInclusionPredicate((_, api) =>
+                    api.RelativePath != null && api.RelativePath.StartsWith("api/"));
+            });
+
             var app = builder.Build();
 
             // Seed data
@@ -52,6 +64,12 @@ namespace FloraKozmetik
             {
                 app.UseExceptionHandler("/Home/Error");
                 app.UseHsts();
+            }
+            else
+            {
+                // Swagger arayüzü sadece geliştirme ortamında açık: https://localhost:xxxx/swagger
+                app.UseSwagger();
+                app.UseSwaggerUI();
             }
 
             app.UseHttpsRedirection();
