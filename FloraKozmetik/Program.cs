@@ -1,7 +1,12 @@
-﻿using FloraKozmetik.Data;
+﻿using System.Text;
+using FloraKozmetik.Data;
 using FloraKozmetik.Models;
+using FloraKozmetik.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
 
 namespace FloraKozmetik
 {
@@ -38,7 +43,67 @@ namespace FloraKozmetik
                 options.AccessDeniedPath = "/Account/Login";
             });
 
+            // JWT doğrulaması (API için).
+            // Site cookie ile çalışmaya devam eder: AddIdentity varsayılan şemayı cookie yaptı, burada onu değiştirmiyoruz.
+            // API controller'ları [Authorize(AuthenticationSchemes = "Bearer")] ile JWT'yi seçiyor.
+            var jwtKey = builder.Configuration["Jwt:Key"];
+            if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
+                throw new InvalidOperationException("Jwt:Key ayarı eksik veya 32 karakterden kısa. appsettings.Development.json dosyasını kontrol edin.");
+
+            builder.Services
+                .AddAuthentication()
+                .AddJwtBearer(options =>
+                {
+                    options.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidateIssuer = true,
+                        ValidIssuer = builder.Configuration["Jwt:Issuer"],
+                        ValidateAudience = true,
+                        ValidAudience = builder.Configuration["Jwt:Audience"],
+                        ValidateLifetime = true,                 // süresi dolmuş token reddedilir
+                        ClockSkew = TimeSpan.FromMinutes(1),     // varsayılan 5 dk tolerans yerine 1 dk
+                        ValidateIssuerSigningKey = true,
+                        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+                    };
+                });
+
+            builder.Services.AddScoped<TokenService>();
+
             builder.Services.AddControllersWithViews();
+
+            // API dokümantasyonu: Swagger, API endpoint'lerini tarayıp /swagger adresinde
+            // test edilebilir bir arayüz oluşturur.
+            builder.Services.AddEndpointsApiExplorer();
+            builder.Services.AddSwaggerGen(options =>
+            {
+                options.SwaggerDoc("v1", new OpenApiInfo { Title = "Flora Kozmetik API", Version = "v1" });
+
+                // Swagger'da "Authorize" butonu: login'den aldığın token'ı buraya yapıştırınca
+                // korumalı endpoint'lere "Authorization: Bearer <token>" header'ı otomatik eklenir.
+                options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+                {
+                    Name = "Authorization",
+                    Type = SecuritySchemeType.Http,
+                    Scheme = "bearer",
+                    BearerFormat = "JWT",
+                    In = ParameterLocation.Header,
+                    Description = "Login endpoint'inden aldığın token'ı yapıştır (başına 'Bearer' yazma)."
+                });
+                options.AddSecurityRequirement(new OpenApiSecurityRequirement
+                {
+                    {
+                        new OpenApiSecurityScheme
+                        {
+                            Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
+                        },
+                        Array.Empty<string>()
+                    }
+                });
+
+                // Swagger'da sadece /api ile başlayan endpoint'ler görünsün (MVC sayfaları değil)
+                options.DocInclusionPredicate((_, api) =>
+                    api.RelativePath != null && api.RelativePath.StartsWith("api/"));
+            });
 
             var app = builder.Build();
 
@@ -52,6 +117,12 @@ namespace FloraKozmetik
             {
                 app.UseExceptionHandler("/Home/Error");
                 app.UseHsts();
+            }
+            else
+            {
+                // Swagger arayüzü sadece geliştirme ortamında açık: https://localhost:xxxx/swagger
+                app.UseSwagger();
+                app.UseSwaggerUI();
             }
 
             app.UseHttpsRedirection();
