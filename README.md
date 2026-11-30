@@ -60,6 +60,18 @@ The website keeps using cookie authentication; the API uses **JWT bearer tokens*
 | POST | `/api/auth/register` | – | Create an account and receive a JWT |
 | POST | `/api/auth/login` | – | Log in and receive a JWT (lockout after repeated failures) |
 | GET | `/api/auth/me` | JWT | Current user's profile and roles |
+| GET | `/api/cart` | JWT | Current cart with totals |
+| POST | `/api/cart/items` | JWT | Add a product (stock-checked) |
+| PUT | `/api/cart/items/{id}` | JWT | Change quantity (0 removes the item) |
+| DELETE | `/api/cart/items/{id}` | JWT | Remove an item |
+| DELETE | `/api/cart` | JWT | Empty the cart |
+| GET | `/api/favorites` | JWT | Favourite products |
+| PUT | `/api/favorites/{productId}` | JWT | Add to favourites (idempotent) |
+| DELETE | `/api/favorites/{productId}` | JWT | Remove from favourites (idempotent) |
+| GET | `/api/orders` | JWT | Order history |
+| GET | `/api/orders/{id}` | JWT | Order detail |
+| POST | `/api/orders` | JWT | Place an order from the cart (stock, address ownership and coupon checks, single transaction) |
+| POST | `/api/orders/{id}/cancel` | JWT | Cancel a pending order and restore stock |
 
 To try protected endpoints in Swagger: call `login`, copy the `token`, click **Authorize** and paste it.
 
@@ -72,7 +84,7 @@ To try protected endpoints in Swagger: call `login`, copy the `token`, click **A
 ## Roadmap
 
 - [x] REST API: products and JWT authentication
-- [ ] REST API: cart, favourites and orders
+- [x] REST API: cart, favourites and orders
 - [ ] REST API: admin product management
 - [ ] Unit tests
 - [ ] Payment integration (test mode)
